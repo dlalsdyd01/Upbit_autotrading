@@ -24,7 +24,7 @@
 ## 📸 스크린샷
 
 대시보드 (보유 5코인 카드, 트렌딩, 평가금 추이)
-<img width="1710" height="982" alt="스크린샷 2026-05-27 오후 11 50 47" src="https://github.com/user-attachments/assets/3da78840-5a90-480b-8125-acd97a41f5db" />
+<img width="1710" height="980" alt="스크린샷 2026-05-28 오전 12 59 37" src="https://github.com/user-attachments/assets/7c575ada-801c-457b-a576-392d202925bf" />
 
 
 ---
