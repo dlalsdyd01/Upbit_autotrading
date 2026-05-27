@@ -24,7 +24,8 @@
 ## 📸 스크린샷
 
 대시보드 (보유 5코인 카드, 트렌딩, 평가금 추이)
-![Dashboard](hero.png)
+<img width="1710" height="982" alt="스크린샷 2026-05-27 오후 11 50 47" src="https://github.com/user-attachments/assets/3da78840-5a90-480b-8125-acd97a41f5db" />
+
 
 ---
 
@@ -184,7 +185,3 @@ tests/
 이슈/PR 환영. 새 크롤러 추가는 `app/crawlers/`에 `RSSCrawler` 상속 클래스 하나 만들고 `app/sentiment/scorer.py`의 `CRAWLERS` 리스트에 등록만 하면 됩니다.
 
 ---
-
-## 📜 라이선스
-
-MIT
