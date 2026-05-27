@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-semibold mb-6">Settings</h1>
+
+<div class="bg-slate-900 rounded-xl p-5 border border-slate-800 space-y-3 text-sm">
+  <div class="flex justify-between"><span class="text-slate-400">Mode</span><span class="text-rose-300 font-medium">LIVE (실주문)</span></div>
+  <div class="flex justify-between items-center">
+    <span class="text-slate-400">Kill switch</span>
+    <form method="post" action="/settings/kill-switch" class="flex items-center gap-2">
+      <span class="{% if kill_switch %}text-amber-300{% else %}text-slate-300{% endif %} text-xs">
+        {{ "⛔ ON (신규 BUY 차단)" if kill_switch else "OFF" }}
+      </span>
+      <input type="hidden" name="on" value="{{ 'false' if kill_switch else 'true' }}" />
+      <button type="submit"
+        class="px-3 py-1 rounded text-xs font-medium
+        {% if kill_switch %}bg-emerald-600 hover:bg-emerald-500 text-white
+        {% else %}bg-amber-600 hover:bg-amber-500 text-white{% endif %}">
+        {{ "해제하기" if kill_switch else "긴급 정지" }}
+      </button>
+    </form>
+  </div>
+  <div class="flex justify-between"><span class="text-slate-400">Model</span><span>{{ cfg.OLLAMA_MODEL }} <span class="text-xs text-slate-500">(local Ollama)</span></span></div>
+  <div class="flex justify-between"><span class="text-slate-400">Coin Pool Size</span><span>{{ cfg.COIN_POOL_SIZE }}</span></div>
+  <div class="flex justify-between"><span class="text-slate-400">Max positions (동시 보유 코인 수)</span><span class="text-emerald-300">{{ cfg.MAX_POSITIONS }}</span></div>
+  <div class="flex justify-between"><span class="text-slate-400">Max position / coin</span><span>₩ {{ "{:,.0f}".format(cfg.MAX_POSITION_KRW) }}</span></div>
+  <div class="flex justify-between"><span class="text-slate-400">Max total</span><span>₩ {{ "{:,.0f}".format(cfg.MAX_TOTAL_KRW) }}</span></div>
+  <div class="flex justify-between"><span class="text-slate-400">Stop loss / Take profit</span><span>{{ cfg.STOP_LOSS_PCT }}% / +{{ cfg.TAKE_PROFIT_PCT }}%</span></div>
+  <div class="flex justify-between"><span class="text-slate-400">Decide / Pool / News intervals</span>
+    <span>{{ cfg.DECIDE_INTERVAL_MIN }}m / {{ cfg.POOL_REFRESH_INTERVAL_MIN }}m / {{ cfg.NEWS_CRAWL_INTERVAL_MIN }}m</span>
+  </div>
+</div>
+
+<h2 class="text-lg font-semibold mt-6 mb-3">스케줄러 작업</h2>
+<div class="bg-slate-900 rounded-xl p-5 border border-slate-800 space-y-3 text-sm">
+  {% if jobs %}
+    {% for j in jobs %}
+    <div class="flex justify-between items-center gap-3">
+      <div class="flex-1 min-w-0">
+        <div class="font-mono text-xs text-slate-400">{{ j.id }}</div>
+        <div class="truncate">{{ j.name }}</div>
+      </div>
+      <span class="text-xs text-slate-400 hidden sm:inline">다음: {{ j.next_run or "-" }}</span>
+      <form method="post" action="/scheduler/run/{{ j.id }}">
+        <button type="submit"
+          class="px-3 py-1 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap">
+          지금 실행
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  {% else %}
+  <p class="text-slate-500 text-sm">실행 중인 스케줄러가 없습니다.</p>
+  {% endif %}
+</div>
+
+<p class="text-xs text-slate-500 mt-4">
+  설정 변경 UI(form, kill switch 토글)는 추후 구현 예정. 현재는 읽기 전용.
+</p>
+{% endblock %}

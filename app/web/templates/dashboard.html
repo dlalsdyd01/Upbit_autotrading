@@ -1,0 +1,261 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+  <h1 class="text-2xl font-semibold">Dashboard</h1>
+  <div class="flex items-center gap-2 flex-wrap">
+    <span class="px-3 py-1 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300">LIVE</span>
+    {% if kill_switch %}
+    <span class="px-3 py-1 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300">⛔ KILL-SWITCH ON</span>
+    {% endif %}
+    <span class="px-3 py-1 rounded-full text-xs font-medium bg-slate-700 text-slate-300">
+      max ₩{{ "{:,.0f}".format(max_position_krw) }}/coin
+    </span>
+
+    <span id="last-updated" class="text-xs text-slate-500 ml-2"></span>
+
+    <label class="flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer select-none ml-1">
+      <input id="auto-refresh" type="checkbox" class="accent-emerald-500" />
+      자동 (15s)
+    </label>
+    <button id="refresh-btn" type="button"
+      class="px-3 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-100 flex items-center gap-1">
+      <span id="refresh-icon">↻</span> 새로고침
+    </button>
+    <form method="post" action="/scheduler/run/trade_decide">
+      <button type="submit"
+        class="px-3 py-1 rounded text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap">
+        🚀 매수실행
+      </button>
+    </form>
+  </div>
+</div>
+
+<section class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+  <div class="bg-slate-900 rounded-xl p-5 border border-slate-800">
+    <div class="text-slate-400 text-xs uppercase tracking-wide">총 평가금</div>
+    <div class="text-2xl font-bold mt-2">₩ {{ "{:,.0f}".format(stats.total_value_krw) }}</div>
+    <div class="text-xs text-slate-500 mt-1">현금 + 보유 코인 평가</div>
+  </div>
+  <div class="bg-slate-900 rounded-xl p-5 border border-slate-800">
+    <div class="text-slate-400 text-xs uppercase tracking-wide">오늘 수익률</div>
+    {% if stats.baseline_unstable %}
+    <div class="text-2xl font-bold mt-2 text-slate-500">—</div>
+    <div class="text-xs text-amber-300 mt-1">입금/출금 감지 · 베이스라인 리셋</div>
+    {% else %}
+    <div class="text-2xl font-bold mt-2 {% if stats.today_pnl_pct >= 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+      {{ "%+.2f"|format(stats.today_pnl_pct) }}%
+    </div>
+    <div class="text-xs text-slate-500 mt-1">UTC 자정 첫 스냅샷 대비</div>
+    {% endif %}
+  </div>
+  <div class="bg-slate-900 rounded-xl p-5 border border-slate-800">
+    <div class="text-slate-400 text-xs uppercase tracking-wide">현금</div>
+    <div class="text-2xl font-bold mt-2">₩ {{ "{:,.0f}".format(stats.cash_krw) }}</div>
+    <div class="text-xs text-slate-500 mt-1">Upbit KRW 잔고</div>
+  </div>
+  <div class="bg-slate-900 rounded-xl p-5 border border-slate-800">
+    <div class="text-slate-400 text-xs uppercase tracking-wide">보유 포지션</div>
+    <div class="text-2xl font-bold mt-2">
+      {{ stats.open_positions }}
+      <span class="text-sm text-slate-400">/ {{ max_positions }}</span>
+    </div>
+    <div class="text-xs text-slate-500 mt-1">풀 {{ pool_size }}개 중 최대 {{ max_positions }}개</div>
+  </div>
+</section>
+
+<section class="bg-slate-900 rounded-xl p-5 border border-slate-800 mb-8">
+  <h2 class="font-semibold mb-3">12시간 평가금 추이</h2>
+  <canvas id="pnlChart" height="80"></canvas>
+</section>
+
+{% if trending %}
+<section class="mb-6 bg-slate-900 rounded-xl p-4 border border-slate-800">
+  <div class="flex items-center gap-3 flex-wrap">
+    <span class="text-sm font-semibold">🔥 지금 트렌딩</span>
+    <span class="text-[10px] text-slate-500">CoinGecko · 24h 글로벌 검색량</span>
+    <div class="flex gap-1.5 flex-wrap ml-auto">
+      {% for s in trending %}
+      <span class="text-xs font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">{{ s }}</span>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="mb-8">
+  <h2 class="font-semibold mb-3">보유 종목 ({{ stats.holdings|length }} / {{ max_positions }})</h2>
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    {% for h in stats.holdings %}
+    {% set profit = h.pnl_pct >= 0 %}
+    <button type="button" onclick="openCoinModal('{{ h.ticker }}')"
+      class="text-left bg-slate-900 rounded-xl p-4 border transition-colors cursor-pointer
+      {% if profit %}border-emerald-600/40 hover:border-emerald-500{% else %}border-rose-600/40 hover:border-rose-500{% endif %}">
+
+      <!-- 코인명 + 트렌딩 -->
+      <div class="flex items-center justify-between mb-2">
+        <span class="font-bold text-base flex items-center gap-1">
+          {{ h.symbol }}
+          {% if h.is_trending %}<span title="CoinGecko 트렌딩">🔥</span>{% endif %}
+        </span>
+        <span class="text-[10px] text-slate-500" title="이 코인 24시간 시장 가격 변동 (참고용)">
+          시장 {{ "%+.2f"|format(h.change_24h_pct) }}%
+        </span>
+      </div>
+
+      <!-- 메인: 내 수익 (가장 큼) -->
+      <div class="mb-2">
+        <div class="text-[10px] uppercase tracking-wide text-slate-500">내 수익</div>
+        <div class="text-2xl font-bold font-mono {% if profit %}text-emerald-400{% else %}text-rose-400{% endif %}">
+          {{ "%+.2f"|format(h.pnl_pct) }}%
+        </div>
+        <div class="text-xs font-mono {% if profit %}text-emerald-400/80{% else %}text-rose-400/80{% endif %}">
+          {% if h.gain_krw >= 0 %}+{% endif %}₩{{ "{:,.0f}".format(h.gain_krw) }}
+        </div>
+      </div>
+
+      <!-- 미니차트 -->
+      <canvas id="spark-{{ loop.index }}" height="34"></canvas>
+
+      <!-- 보조정보: 살 때 → 지금 -->
+      <div class="mt-3 pt-2 border-t border-slate-800 text-xs space-y-1 font-mono">
+        <div class="flex justify-between">
+          <span class="text-slate-500">살 때</span>
+          <span class="text-slate-300">₩ {{ "{:,.0f}".format(h.avg_price) }}</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">지금</span>
+          <span class="text-slate-100">₩ {{ "{:,.0f}".format(h.current_price) }}</span>
+        </div>
+        <div class="flex justify-between text-slate-500">
+          <span>{{ "%.4g"|format(h.qty) }}개</span>
+          <span>평가 ₩{{ "{:,.0f}".format(h.value_krw) }}</span>
+        </div>
+      </div>
+      <div class="text-[10px] text-slate-600 mt-2 text-right">자세히 →</div>
+    </button>
+    {% endfor %}
+
+    {% set empty_count = max_positions - stats.holdings|length %}
+    {% for _ in range(empty_count) %}
+    <div class="empty-slot rounded-xl p-4 flex items-center justify-center min-h-[180px]">
+      <span class="text-slate-500 text-xs">빈 슬롯</span>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<script>
+  // ─── 새로고침 컨트롤 ───
+  (() => {
+    const btn = document.getElementById('refresh-btn');
+    const icon = document.getElementById('refresh-icon');
+    const auto = document.getElementById('auto-refresh');
+    const stamp = document.getElementById('last-updated');
+
+    const updateStamp = () => {
+      const now = new Date();
+      stamp.textContent = '마지막 ' + now.toLocaleTimeString('ko-KR', { hour12: false });
+    };
+    updateStamp();
+
+    const doRefresh = () => {
+      icon.style.display = 'inline-block';
+      icon.style.animation = 'spin 0.6s linear';
+      setTimeout(() => window.location.reload(), 150);
+    };
+
+    btn.addEventListener('click', doRefresh);
+
+    // 자동 새로고침 상태는 localStorage에 저장 (페이지 리로드 후에도 유지)
+    const saved = localStorage.getItem('upbit2_auto_refresh') === '1';
+    auto.checked = saved;
+    let timer = null;
+    const startAuto = () => {
+      clearInterval(timer);
+      timer = setInterval(doRefresh, 15000);
+    };
+    if (saved) startAuto();
+    auto.addEventListener('change', (e) => {
+      localStorage.setItem('upbit2_auto_refresh', e.target.checked ? '1' : '0');
+      if (e.target.checked) startAuto();
+      else clearInterval(timer);
+    });
+
+    // r 키로 새로고침
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'r' && !e.metaKey && !e.ctrlKey && document.activeElement.tagName !== 'INPUT') {
+        doRefresh();
+      }
+    });
+  })();
+  const style = document.createElement('style');
+  style.textContent = '@keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }';
+  document.head.appendChild(style);
+
+  // 전체 평가금 차트
+  const labels = {{ pnl_labels | tojson }};
+  const values = {{ pnl_values | tojson }};
+  new Chart(document.getElementById('pnlChart'), {
+    type: 'line',
+    data: {
+      labels: labels.length ? labels : ['데이터 없음'],
+      datasets: [{
+        label: '총 평가금 (KRW)',
+        data: values.length ? values : [0],
+        borderColor: '#34d399',
+        backgroundColor: 'rgba(52,211,153,0.15)',
+        tension: 0.3,
+        fill: true,
+      }]
+    },
+    options: {
+      plugins: { legend: { labels: { color: '#cbd5e1' } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+      }
+    }
+  });
+
+  // 각 보유 코인 sparkline
+  {% for h in stats.holdings %}
+  (() => {
+    const data = {{ h.sparkline | tojson }};
+    const avg = {{ h.avg_price }};
+    if (!data || data.length === 0) return;
+    const rising = data[data.length - 1] >= data[0];
+    const color = rising ? '#34d399' : '#fb7185';
+    new Chart(document.getElementById('spark-{{ loop.index }}'), {
+      type: 'line',
+      data: {
+        labels: data.map((_, i) => i),
+        datasets: [
+          {
+            data,
+            borderColor: color,
+            backgroundColor: rising ? 'rgba(52,211,153,0.15)' : 'rgba(251,113,133,0.15)',
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: true,
+            tension: 0.3,
+          },
+          {
+            data: data.map(() => avg),
+            borderColor: '#64748b',
+            borderDash: [3, 3],
+            borderWidth: 1,
+            pointRadius: 0,
+            fill: false,
+          }
+        ],
+      },
+      options: {
+        plugins: { legend: { display: false }, tooltip: { enabled: false } },
+        scales: { x: { display: false }, y: { display: false } },
+        elements: { line: { borderJoinStyle: 'round' } },
+      }
+    });
+  })();
+  {% endfor %}
+</script>
+{% endblock %}

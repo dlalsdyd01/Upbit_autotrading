@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block content %}
+{% set qs = '&only_crypto=true' if only_crypto else '' %}
+<div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+  <h1 class="text-2xl font-semibold">
+    News
+    <span class="text-sm font-normal text-slate-500 ml-2 font-mono">
+      {{ page }}<span class="text-slate-600">/{{ total_pages }}</span>
+      <span class="text-slate-600 ml-2">총 {{ total_in_view }}건</span>
+    </span>
+  </h1>
+  <a href="/news?page=1{% if not only_crypto %}&only_crypto=true{% endif %}"
+    class="px-3 py-1.5 rounded text-xs font-medium
+    {% if only_crypto %}bg-emerald-600 text-white{% else %}bg-slate-800 text-slate-300 hover:bg-slate-700{% endif %}">
+    🪙 코인 관련만
+  </a>
+</div>
+
+<div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
+  {% if news %}
+  <ul class="divide-y divide-slate-800">
+    {% for n in news %}
+    <li class="px-5 py-3 hover:bg-slate-800/30">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <a href="{{ n.url }}" target="_blank" class="font-medium hover:text-emerald-400 block truncate">
+            {{ n.title }}
+          </a>
+          {% if n.summary_ko %}
+          <div class="text-xs text-slate-400 mt-1 truncate">{{ n.summary_ko }}</div>
+          {% endif %}
+          <div class="text-xs text-slate-500 mt-1 flex items-center gap-2">
+            <span class="font-mono">{{ n.source }}</span>
+            <span>·</span>
+            <span>{{ n.published_at }}</span>
+            {% if n.tickers %}
+            <span>·</span>
+            <span class="flex gap-1">
+              {% for t in n.tickers[:5] %}
+              <span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-300 text-[10px]">{{ t.replace('KRW-', '') }}</span>
+              {% endfor %}
+            </span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="flex flex-col items-end gap-1 shrink-0">
+          {% if n.analyzed %}
+          <span class="text-xs px-2 py-0.5 rounded font-mono
+            {% if n.sentiment > 0.2 %}bg-emerald-500/20 text-emerald-300
+            {% elif n.sentiment < -0.2 %}bg-rose-500/20 text-rose-300
+            {% else %}bg-slate-700 text-slate-300{% endif %}">
+            {{ "%+.2f"|format(n.sentiment) }}
+          </span>
+          <span class="text-[10px] text-slate-500">{{ n.impact }}</span>
+          {% else %}
+          <span class="text-[10px] text-slate-600">분석 대기</span>
+          {% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="px-5 py-8 text-slate-500 text-sm text-center">크롤링된 뉴스가 아직 없습니다.</p>
+  {% endif %}
+</div>
+
+{% if total_pages > 1 %}
+<nav class="flex justify-center mt-6 mb-4">
+  <div class="flex items-center gap-1 text-sm font-mono">
+    {% if page > 1 %}
+    <a href="/news?page={{ page - 1 }}{{ qs }}" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">‹</a>
+    {% else %}
+    <span class="px-3 py-1.5 rounded bg-slate-900 text-slate-600">‹</span>
+    {% endif %}
+
+    {% if first_far %}
+    <a href="/news?page=1{{ qs }}" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">1</a>
+    <span class="px-1 text-slate-600">…</span>
+    {% endif %}
+
+    {% for p in window %}
+    {% if p == page %}
+    <span class="px-3 py-1.5 rounded bg-emerald-600 text-white">{{ p }}</span>
+    {% else %}
+    <a href="/news?page={{ p }}{{ qs }}" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">{{ p }}</a>
+    {% endif %}
+    {% endfor %}
+
+    {% if last_far %}
+    <span class="px-1 text-slate-600">…</span>
+    <a href="/news?page={{ total_pages }}{{ qs }}" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">{{ total_pages }}</a>
+    {% endif %}
+
+    {% if page < total_pages %}
+    <a href="/news?page={{ page + 1 }}{{ qs }}" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">›</a>
+    {% else %}
+    <span class="px-3 py-1.5 rounded bg-slate-900 text-slate-600">›</span>
+    {% endif %}
+  </div>
+</nav>
+{% endif %}
+{% endblock %}

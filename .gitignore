@@ -1,0 +1,43 @@
+# Secrets — 절대 커밋 금지
+.env
+.env.local
+.env.*.local
+
+# Claude Code 로컬 설정
+.claude/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual envs
+upbit2/
+venv/
+.venv/
+env/
+
+# DB / 로그 / 사용자 데이터
+data/
+logs/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 빌드/임시
+build/
+dist/
+*.tmp

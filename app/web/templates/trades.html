@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold">Trades</h1>
+    <div class="text-xs text-slate-500 mt-1 flex gap-3">
+      <span>실제 매매 <span class="text-emerald-300 font-mono">{{ filled_n }}</span></span>
+      <span>차단 <span class="text-amber-300 font-mono">{{ blocked_n }}</span></span>
+      <span>실패 <span class="text-rose-300 font-mono">{{ failed_n }}</span></span>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <span class="text-sm text-slate-400">현재 {{ total }}건 표시</span>
+    {% if show_all %}
+    <a href="/trades" class="px-3 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-100">실제 매매만</a>
+    {% else %}
+    <a href="/trades?show_all=true" class="px-3 py-1 rounded text-xs font-medium bg-slate-700 hover:bg-slate-600 text-slate-100">차단/실패도 보기</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
+  {% if trades %}
+  <table class="w-full text-sm">
+    <thead class="text-slate-400 text-left bg-slate-950/50">
+      <tr>
+        <th class="py-2 pl-5 pr-2">시각</th>
+        <th class="py-2 px-2">코인</th>
+        <th class="py-2 px-2">방향</th>
+        <th class="py-2 px-2 text-right">수량</th>
+        <th class="py-2 px-2 text-right">가격</th>
+        <th class="py-2 px-2 text-right">금액(KRW)</th>
+        <th class="py-2 px-2 text-right">손익률</th>
+        <th class="py-2 px-2 text-right">손익액</th>
+        <th class="py-2 px-2">상태</th>
+        <th class="py-2 px-2">사유</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for t in trades %}
+      <tr class="border-t border-slate-800 hover:bg-slate-800/30">
+        <td class="py-2 pl-5 pr-2 font-mono text-xs text-slate-400">{{ t.ts }}</td>
+        <td class="py-2 px-2 font-mono">{{ t.symbol }}</td>
+        <td class="py-2 px-2">
+          <span class="px-2 py-0.5 rounded text-xs font-medium
+            {% if t.side == 'BUY' %}bg-emerald-500/20 text-emerald-300
+            {% else %}bg-rose-500/20 text-rose-300{% endif %}">{{ t.side }}</span>
+        </td>
+        <td class="py-2 px-2 text-right font-mono text-xs">{{ "%.6g"|format(t.qty) }}</td>
+        <td class="py-2 px-2 text-right font-mono text-xs">{{ "{:,.0f}".format(t.price) }}</td>
+        <td class="py-2 px-2 text-right font-mono text-xs">{{ "{:,.0f}".format(t.krw_amount) }}</td>
+        <td class="py-2 px-2 text-right font-mono text-xs
+          {% if t.pnl_pct is not none and t.pnl_pct >= 0 %}text-emerald-400
+          {% elif t.pnl_pct is not none %}text-rose-400
+          {% else %}text-slate-600{% endif %}">
+          {% if t.pnl_pct is not none %}{{ "%+.2f"|format(t.pnl_pct) }}%{% else %}—{% endif %}
+        </td>
+        <td class="py-2 px-2 text-right font-mono text-xs
+          {% if t.realized_pnl_krw is not none and t.realized_pnl_krw >= 0 %}text-emerald-400
+          {% elif t.realized_pnl_krw is not none %}text-rose-400
+          {% else %}text-slate-600{% endif %}">
+          {% if t.realized_pnl_krw is not none %}{% if t.realized_pnl_krw >= 0 %}+{% endif %}₩{{ "{:,.0f}".format(t.realized_pnl_krw) }}{% else %}—{% endif %}
+        </td>
+        <td class="py-2 px-2 text-xs">
+          <span class="px-1.5 py-0.5 rounded
+            {% if t.status == 'filled' %}bg-slate-700 text-slate-200
+            {% elif t.status == 'blocked' %}bg-amber-500/20 text-amber-300
+            {% else %}bg-rose-500/20 text-rose-300{% endif %}">{{ t.status }}</span>
+        </td>
+        <td class="py-2 px-2 text-xs text-slate-400 truncate max-w-[200px]" title="{{ t.ai_reason }}">{{ t.ai_reason }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="px-5 py-8 text-slate-500 text-sm text-center">매매 내역이 없습니다.</p>
+  {% endif %}
+</div>
+{% endblock %}

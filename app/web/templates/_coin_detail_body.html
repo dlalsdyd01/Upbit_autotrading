@@ -1,0 +1,165 @@
+{# 모달 + 풀페이지 양쪽에서 재사용하는 코인 상세 컨텐츠 #}
+<div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+  <div>
+    <h1 class="text-3xl font-bold">
+      {{ symbol }}
+      <span class="text-base text-slate-500 font-mono ml-2">{{ ticker }}</span>
+    </h1>
+  </div>
+  <div class="text-right">
+    <div class="text-3xl font-bold font-mono">₩ {{ "{:,.0f}".format(price) }}</div>
+    {% if position.held %}
+    <div class="text-sm mt-1 {% if position.pnl_pct >= 0 %}text-emerald-400{% else %}text-rose-400{% endif %}">
+      손익 {{ "%+.2f"|format(position.pnl_pct) }}% · 평가금 ₩{{ "{:,.0f}".format(position.value_krw) }}
+    </div>
+    {% else %}
+    <div class="text-sm mt-1 text-slate-500">미보유</div>
+    {% endif %}
+  </div>
+</div>
+
+<section class="bg-slate-900 rounded-xl p-5 border border-slate-800 mb-6">
+  <div class="flex items-center justify-between mb-3">
+    <h2 class="font-semibold">24시간 가격 (15분 캔들)</h2>
+    <span class="text-xs text-slate-500">{{ chart_prices|length }} pts</span>
+  </div>
+  <canvas id="priceChart-{{ ticker }}" height="100"></canvas>
+  <div class="mt-4">
+    <canvas id="volumeChart-{{ ticker }}" height="40"></canvas>
+  </div>
+</section>
+
+<section class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+  <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+    <div class="text-xs text-slate-400">RSI (14)</div>
+    <div class="text-xl font-bold mt-1 font-mono {% if indicators.rsi_14 is not none and indicators.rsi_14 >= 70 %}text-rose-400{% elif indicators.rsi_14 is not none and indicators.rsi_14 <= 30 %}text-emerald-400{% else %}text-slate-200{% endif %}">
+      {{ "%.1f"|format(indicators.rsi_14) if indicators.rsi_14 is not none else "—" }}
+    </div>
+    <div class="text-[10px] text-slate-500 mt-1">70+ 과매수 / 30- 과매도</div>
+  </div>
+  <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+    <div class="text-xs text-slate-400">MACD hist</div>
+    <div class="text-xl font-bold mt-1 font-mono {% if indicators.macd_hist is not none and indicators.macd_hist > 0 %}text-emerald-400{% elif indicators.macd_hist is not none and indicators.macd_hist < 0 %}text-rose-400{% else %}text-slate-200{% endif %}">
+      {{ "%+.3f"|format(indicators.macd_hist) if indicators.macd_hist is not none else "—" }}
+    </div>
+    <div class="text-[10px] text-slate-500 mt-1">+ 상승 / - 하락</div>
+  </div>
+  <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+    <div class="text-xs text-slate-400">호가창 imbalance</div>
+    <div class="text-xl font-bold mt-1 font-mono {% if indicators.orderbook_imbalance is not none and indicators.orderbook_imbalance > 0.2 %}text-emerald-400{% elif indicators.orderbook_imbalance is not none and indicators.orderbook_imbalance < -0.2 %}text-rose-400{% else %}text-slate-200{% endif %}">
+      {{ "%+.2f"|format(indicators.orderbook_imbalance) if indicators.orderbook_imbalance is not none else "—" }}
+    </div>
+    <div class="text-[10px] text-slate-500 mt-1">+ 매수세 / - 매도세</div>
+  </div>
+  <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+    <div class="text-xs text-slate-400">김치 프리미엄</div>
+    <div class="text-xl font-bold mt-1 font-mono {% if indicators.kimchi_premium_pct is not none and indicators.kimchi_premium_pct > 3 %}text-rose-400{% elif indicators.kimchi_premium_pct is not none and indicators.kimchi_premium_pct < 0 %}text-emerald-400{% else %}text-slate-200{% endif %}">
+      {{ "%+.2f"|format(indicators.kimchi_premium_pct) if indicators.kimchi_premium_pct is not none else "—" }}%
+    </div>
+    <div class="text-[10px] text-slate-500 mt-1">+ 한국 과열</div>
+  </div>
+  <div class="bg-slate-900 rounded-xl p-4 border border-slate-800">
+    <div class="text-xs text-slate-400">보유 수량</div>
+    <div class="text-xl font-bold mt-1 font-mono">{{ "%.6g"|format(position.qty) if position.held else "0" }}</div>
+    {% if position.held %}
+    <div class="text-[10px] text-slate-500 mt-1">평단 ₩{{ "{:,.0f}".format(position.avg_price) }}</div>
+    {% else %}
+    <div class="text-[10px] text-slate-500 mt-1">—</div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <div class="bg-slate-900 rounded-xl p-5 border border-slate-800">
+    <h2 class="font-semibold mb-3">{{ symbol }} 매매 내역 ({{ trades|length }})</h2>
+    {% if trades %}
+    <div class="max-h-72 overflow-y-auto">
+      <table class="w-full text-xs">
+        <thead class="text-slate-400 text-left sticky top-0 bg-slate-900">
+          <tr><th class="py-1 pr-2">시각</th><th class="pr-2">방향</th><th class="pr-2 text-right">가격</th><th class="pr-2 text-right">KRW</th><th>상태</th></tr>
+        </thead>
+        <tbody class="font-mono">
+          {% for t in trades %}
+          <tr class="border-t border-slate-800">
+            <td class="py-1 pr-2 text-slate-400">{{ t.ts }}</td>
+            <td class="pr-2"><span class="{% if t.side == 'BUY' %}text-emerald-300{% else %}text-rose-300{% endif %}">{{ t.side }}</span></td>
+            <td class="pr-2 text-right">{{ "{:,.0f}".format(t.price) }}</td>
+            <td class="pr-2 text-right">{{ "{:,.0f}".format(t.krw_amount) }}</td>
+            <td class="text-slate-400">{{ t.status }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<p class="text-slate-500 text-sm">매매 내역 없음.</p>{% endif %}
+  </div>
+
+  <div class="bg-slate-900 rounded-xl p-5 border border-slate-800">
+    <h2 class="font-semibold mb-3">관련 뉴스 ({{ news|length }})</h2>
+    {% if news %}
+    <ul class="divide-y divide-slate-800 max-h-72 overflow-y-auto">
+      {% for n in news %}
+      <li class="py-2">
+        <div class="flex justify-between items-start gap-2">
+          <a href="{{ n.url }}" target="_blank" class="text-sm hover:text-emerald-400 truncate flex-1">{{ n.title }}</a>
+          <span class="text-xs font-mono px-1.5 py-0.5 rounded shrink-0
+            {% if n.sentiment > 0.2 %}bg-emerald-500/20 text-emerald-300
+            {% elif n.sentiment < -0.2 %}bg-rose-500/20 text-rose-300
+            {% else %}bg-slate-700 text-slate-300{% endif %}">{{ "%+.2f"|format(n.sentiment) }}</span>
+        </div>
+        {% if n.summary_ko %}<div class="text-xs text-slate-400 mt-1 truncate">{{ n.summary_ko }}</div>{% endif %}
+        <div class="text-[10px] text-slate-500 mt-1">{{ n.source }} · {{ n.published_at }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="text-slate-500 text-sm">관련 뉴스 없음.</p>{% endif %}
+  </div>
+</section>
+
+<script>
+(() => {
+  const labels = {{ chart_labels | tojson }};
+  const prices = {{ chart_prices | tojson }};
+  const volumes = {{ chart_volumes | tojson }};
+  const avg = {{ position.avg_price or 0 }};
+  const priceEl = document.getElementById('priceChart-{{ ticker }}');
+  const volEl = document.getElementById('volumeChart-{{ ticker }}');
+  if (!priceEl) return;
+  // 이전 차트 인스턴스 파괴 (모달 재오픈 대비)
+  if (priceEl._chart) priceEl._chart.destroy();
+  if (volEl && volEl._chart) volEl._chart.destroy();
+
+  const rising = prices.length > 1 && prices[prices.length - 1] >= prices[0];
+  const color = rising ? '#34d399' : '#fb7185';
+  priceEl._chart = new Chart(priceEl, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: '가격 (KRW)', data: prices, borderColor: color,
+          backgroundColor: rising ? 'rgba(52,211,153,0.10)' : 'rgba(251,113,133,0.10)',
+          borderWidth: 1.5, pointRadius: 0, fill: true, tension: 0.2 },
+        avg > 0 ? { label: '평단 ₩' + avg.toLocaleString(), data: labels.map(() => avg),
+          borderColor: '#fbbf24', borderDash: [4, 4], borderWidth: 1.2, pointRadius: 0, fill: false } : null,
+      ].filter(Boolean),
+    },
+    options: {
+      plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12 } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8', maxTicksLimit: 8 }, grid: { color: '#1e293b' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+      }
+    }
+  });
+  if (volEl) {
+    volEl._chart = new Chart(volEl, {
+      type: 'bar',
+      data: { labels, datasets: [{ data: volumes, backgroundColor: 'rgba(100,116,139,0.5)' }] },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { x: { display: false }, y: { ticks: { color: '#64748b', maxTicksLimit: 3 }, grid: { color: '#1e293b' } } }
+      }
+    });
+  }
+})();
+</script>

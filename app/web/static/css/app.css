@@ -1,0 +1,44 @@
+/* === Hero background === */
+html, body {
+  background-color: #020617; /* slate-950 fallback */
+}
+
+body {
+  min-height: 100vh;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(2, 6, 23, 0.25) 0%,
+      rgba(2, 6, 23, 0.65) 40%,
+      rgba(2, 6, 23, 0.90) 80%,
+      rgba(2, 6, 23, 0.96) 100%
+    ),
+    url("/static/img/hero.png");
+  background-size: cover, cover;
+  background-position: center top, center top;
+  background-repeat: no-repeat, no-repeat;
+  background-attachment: fixed, fixed;
+}
+
+/* === 카드 글래스 효과 (채워진 슬롯) === */
+.bg-slate-900,
+[class*="bg-slate-900"]:not(.bg-slate-900\/40):not(.bg-slate-900\/60):not(.bg-slate-950\/40) {
+  background-color: rgba(15, 23, 42, 0.80) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* === 빈 슬롯 명시적 처리 (Tailwind /40 대신) === */
+.empty-slot {
+  background-color: rgba(15, 23, 42, 0.35) !important;
+  border: 1px dashed rgba(71, 85, 105, 0.5) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* === 헤더는 좀 더 진하게 (가독성) === */
+header {
+  background-color: rgba(2, 6, 23, 0.55) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}

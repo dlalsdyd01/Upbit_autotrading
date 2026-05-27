@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="flex items-center justify-between mb-6">
+  <h1 class="text-2xl font-semibold">AI Coin Pool</h1>
+  {% if batch_ts %}
+  <span class="text-sm text-slate-400">갱신: {{ batch_ts }}</span>
+  {% endif %}
+</div>
+
+<div class="bg-slate-900 rounded-xl border border-slate-800 overflow-hidden">
+  {% if pool %}
+  <table class="w-full text-sm">
+    <thead class="text-slate-400 text-left bg-slate-950/50">
+      <tr>
+        <th class="py-2 pl-5 pr-2 w-12">#</th>
+        <th class="py-2 px-2">Ticker</th>
+        <th class="py-2 px-2">선정 이유</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in pool %}
+      <tr class="border-t border-slate-800 hover:bg-slate-800/30">
+        <td class="py-2 pl-5 pr-2 font-mono text-slate-500">{{ c.rank }}</td>
+        <td class="py-2 px-2">
+          <span class="font-mono font-medium">{{ c.symbol }}</span>
+          <span class="text-xs text-slate-500 ml-1">{{ c.ticker }}</span>
+        </td>
+        <td class="py-2 px-2 text-slate-300">{{ c.reason }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="px-5 py-8 text-slate-500 text-sm text-center">
+    아직 풀이 선정되지 않았습니다. 잠시 후 다시 확인하거나, 수동으로 한 번 갱신하세요.
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

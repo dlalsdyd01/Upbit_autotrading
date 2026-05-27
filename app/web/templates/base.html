@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }} · upbit2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/css/app.css?v=3" />
+</head>
+<body class="text-slate-100 min-h-screen">
+  <header class="border-b border-slate-800/60 bg-slate-950/40 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="/" class="font-bold text-lg tracking-tight">
+        <span class="text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.4)]">upbit2</span>
+        <span class="text-slate-300 text-sm font-normal ml-2">news-sentiment auto trader</span>
+      </a>
+      <nav class="flex gap-5 text-sm">
+        <a href="/" class="hover:text-emerald-400">Dashboard</a>
+        <a href="/trades" class="hover:text-emerald-400">Trades</a>
+        <a href="/news" class="hover:text-emerald-400">News</a>
+        <a href="/pool" class="hover:text-emerald-400">Pool</a>
+        <a href="/settings" class="hover:text-emerald-400">Settings</a>
+      </nav>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-6 py-8">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="max-w-6xl mx-auto px-6 py-6 text-xs text-slate-500">
+    © upbit2 · paper/live 모드는 Settings에서 변경
+  </footer>
+
+  <!-- 코인 상세 모달 -->
+  <div id="coin-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-start justify-center p-4 overflow-y-auto">
+    <div class="relative w-full max-w-6xl bg-slate-950 rounded-2xl border border-slate-700 my-10 shadow-2xl">
+      <button onclick="closeCoinModal()" aria-label="닫기"
+        class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-lg">✕</button>
+      <div id="coin-modal-body" class="p-6"></div>
+    </div>
+  </div>
+
+  <script>
+    function openCoinModal(ticker) {
+      const modal = document.getElementById('coin-modal');
+      const body = document.getElementById('coin-modal-body');
+      body.innerHTML = '<div class="text-slate-500 text-center py-12">로딩...</div>';
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      fetch(`/coin/${ticker}/fragment`)
+        .then(r => r.text())
+        .then(html => {
+          body.innerHTML = html;
+          // <script> 태그는 innerHTML로 실행 안 됨 → 수동 재실행
+          body.querySelectorAll('script').forEach(old => {
+            const s = document.createElement('script');
+            if (old.src) s.src = old.src;
+            else s.textContent = old.textContent;
+            old.parentNode.replaceChild(s, old);
+          });
+        })
+        .catch(e => { body.innerHTML = '<div class="text-rose-400 p-8">로드 실패: ' + e + '</div>'; });
+    }
+    function closeCoinModal() {
+      document.getElementById('coin-modal').classList.add('hidden');
+      document.getElementById('coin-modal-body').innerHTML = '';
+      document.body.style.overflow = '';
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCoinModal(); });
+    document.getElementById('coin-modal').addEventListener('click', e => {
+      if (e.target.id === 'coin-modal') closeCoinModal();
+    });
+  </script>
+</body>
+</html>

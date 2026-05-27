@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+pyupbit
+httpx
+selectolax
+beautifulsoup4
+feedparser
+apscheduler
+sqlalchemy[asyncio]
+aiosqlite
+pydantic
+pydantic-settings
+python-dotenv
+loguru
+jinja2
+python-multipart
